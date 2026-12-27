@@ -1,4 +1,5 @@
 import unicodedata
+import re
 
 CYRILLIC_TO_LATIN = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "dj", "е": "e", "ж": "z",
@@ -14,6 +15,10 @@ TOWN_ALIASES = {"belgrade": "beograd", "belgrad": "beograd"}
 
 # Serbian postal codes 11000-11999 belong to the City of Belgrade.
 BELGRADE_POSTCODE_PREFIX = "11"
+NOVISAD_POSTCODE_PREFIX = "21"
+NIS_POSTCODE_PREFIX = "18"
+KRAGUJEVAC_POSTCODE_PREFIX = "34"
+SUBOTICA_POSTCODE_PREFIX = "24"
 
 
 def normalize_town(text):
@@ -24,11 +29,38 @@ def normalize_town(text):
     #   3. no diacritics: unicodedata.normalize("NFKD", text) splits "č" into "c" + a mark you can drop
     #   4. without NOISE_WORDS, single spaces
     #   5. TOWN_ALIASES
-    return (text or "").strip().lower()
+    
+    text = (text or "").strip().lower()
+    text = text.translate(str.maketrans(CYRILLIC_TO_LATIN))
+    text = "".join(
+        char
+        for char in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(char)
+    )
 
+    noise_pattern = r"\b(?:" + "|".join(
+        re.escape(word) for word in NOISE_WORDS
+    ) + r")\b"
+    text = re.sub(noise_pattern, " ", text)
+    text = " ".join(text.split())
+
+    return TOWN_ALIASES.get(text, text)
 
 def town_from_address(address):
     """The town we store for a charger: OCM's town text, normalized."""
     # TODO: many chargers have no town at all. When the text is missing, a postal code
     #       that starts with BELGRADE_POSTCODE_PREFIX still tells us it is Belgrade.
-    return normalize_town(address.get("Town"))
+    text = address.get("Town")
+    postcode = address.get("Postcode")
+    if not text and postcode:
+        if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
+            text = "beograd"
+        elif postcode.startswith(NOVISAD_POSTCODE_PREFIX):
+            text = "novi sad"
+        elif postcode.startswith(NIS_POSTCODE_PREFIX):
+            text = "nis"
+        elif postcode.startswith(KRAGUJEVAC_POSTCODE_PREFIX):
+            text = "kragujevac"
+        elif postcode.startswith(SUBOTICA_POSTCODE_PREFIX):
+            text = "subotica"
+    return normalize_town(text)

@@ -53,9 +53,71 @@ custom:
 #   - syncChargers: functions/sync_chargers.handler, started by a schedule (and it needs the OCM key)
 #   - getChargers:  functions/get_chargers.handler, started by GET /chargers
 # functions:
+functions:
+  syncChargers:
+    handler: functions/sync_chargers.handler
+    timeout: 30
+    environment:
+      OCM_API_KEY: ${env:OCM_API_KEY}
+    events:
+      - schedule:
+          rate: rate(1 hour)
+
+
 
 # TODO: the AWS resources, as CloudFormation.
 #   - the DynamoDB table for the chargers, with a GSI for searching by town
 #   - an S3 bucket set up as a static website, and a bucket policy that lets anyone read its files
-# resources:
-#   Resources:
+resources:
+  Resources:
+    ProductsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: products-${sls:stage}
+        AttributeDefinitions:
+          - AttributeName: category
+            AttributeType: S
+          - AttributeName: productId
+            AttributeType: S
+          - AttributeName: price
+            AttributeType: N
+        KeySchema:
+          - AttributeName: category
+            KeyType: HASH
+          - AttributeName: productId
+            KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: CategoryPriceIndex
+            KeySchema:
+              - AttributeName: category
+                KeyType: HASH
+              - AttributeName: price
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+
+    WebBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: products-web-${sls:stage}
+        WebsiteConfiguration:
+          IndexDocument: index.html
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          IgnorePublicAcls: true
+          BlockPublicPolicy: false
+          RestrictPublicBuckets: false
+
+    WebBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref WebBucket
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: s3:GetObject
+              Resource: !Join ["", [!GetAtt WebBucket.Arn, "/*"]] 
+        

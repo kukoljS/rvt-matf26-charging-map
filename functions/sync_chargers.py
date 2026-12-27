@@ -15,7 +15,17 @@ def fetch_chargers():
     # TODO: the same URL you called with curl: key, countrycode, maxresults, compact, verbose.
     #       The key comes from os.environ["OCM_API_KEY"], never write it into the code.
     # TODO: download it with urllib.request and return json.load(response)
-    raise NotImplementedError
+    url = OCM_URL + "?" + urllib.parse.urlencode({
+        "key": os.environ["OCM_API_KEY"],
+        "countrycode": "RS",        
+        "maxresults": 10000,
+        "compact": True,
+        "verbose": False,
+    })
+    with urllib.request.urlopen(url) as response:
+        return json.load(response)
+    
+    #raise NotImplementedError
 
 
 def to_item(charger):
