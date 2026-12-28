@@ -35,11 +35,39 @@ def to_item(charger):
     #       title, addressLine1, postcode, latitude, longitude, numberOfPoints, isRecentlyVerified
     # Hint: boto3 refuses Python floats; DynamoDB numbers must be Decimal(str(value)).
     # Hint: DynamoDB refuses an empty string as an index key.
-    raise NotImplementedError
+    chargerId = str(charger["ID"])
+    town = town_from_address(charger.get("AddressInfo", {}))
+    title = charger.get("AddressInfo", {}).get("Title", "")
+    addressLine1 = charger.get("AddressInfo", {}).get("AddressLine1", "")
+    addressLine2 = charger.get("AddressInfo", {}).get("AddressLine2", "")
+    postcode = charger.get("AddressInfo", {}).get("Postcode", "")
+    #latitude = Decimal(str(charger.get("AddressInfo", {}).get("Latitude", 0 )))
+    #longitude = Decimal(str(charger.get("AddressInfo", {}).get("Longitude", 0   )))
+    numberOfPoints = charger.get("NumberOfPoints", 0)
+    isRecentlyVerified = charger.get("IsRecentlyVerified", False)
+    return {   
+        
+        "chargerId": chargerId,
+        "town": town,
+        "townRaw": townRaw,
+        "title": title,
+        "address": addressLine1 + ", " + addressLine2,   
+        "postcode": postcode,
+        #"latitude": latitude,
+        #"longitude": longitude,
+        "numberOfPoints": numberOfPoints,
+        "isRecentlyVerified": isRecentlyVerified
+    }
 
 
 def handler(event, context):
     # TODO: fetch the chargers, turn each one into an item and write them all into the table.
     #       table.batch_writer() writes many items at once.
     # TODO: return something short to look at in the logs, for example how many chargers were written
-    raise NotImplementedError
+    chargers = fetch_chargers()
+    items = [to_item(charger) for charger in chargers]
+    with table.batch_writer() as batch:
+        for item in items:
+            batch.put_item(Item=item)
+    return {"statusCode": 200, "body": f"Wrote {len(items)} chargers to DynamoDB."}
+

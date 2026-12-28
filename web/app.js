@@ -14,10 +14,49 @@ const markers = L.layerGroup().addTo(map);
 // TODO: the popup for one charger: naziv, adresa, grad i poštanski broj, broj priključaka, verifikovan, ID.
 //       Write "N/A" when a value is missing. Use textContent, not innerHTML: the text comes from OCM.
 // const popupFor = (charger) => { ... };
+const popupFor = (charger) => {
+  const naziv = charger.naziv || "Naziv nije dostupan";
+  const adresa = charger.adresa || "Adresa nije dostupna";
+  const grad = charger.grad || "Grad nije dostupan";
+  const postanskiBroj = charger.postanskiBroj || "Poštanski broj nije dostupan";
+  const brojPrikljucaka = charger.brojPrikljucaka !== undefined ? charger.brojPrikljucaka : "Broj priključaka nepoznat";
+  const verifikovan = charger.verifikovan !== undefined ? (charger.verifikovan ? "Da" : "Ne") : "Nije poznato";
+  const id = charger.id !== undefined ? charger.id : "Nepoznat ID";
+
+  return `
+    <strong>Naziv:</strong> ${naziv}<br>
+    <strong>Adresa:</strong> ${adresa}<br>
+    <strong>Grad:</strong> ${grad}<br>
+    <strong>Poštanski broj:</strong> ${postanskiBroj}<br>
+    <strong>Broj priključaka:</strong> ${brojPrikljucaka}<br>
+    <strong>Verifikovan:</strong> ${verifikovan}<br>
+    <strong>ID:</strong> ${id}
+  `;
+};
 
 // TODO: one marker per charger, L.marker([latitude, longitude]).bindPopup(...).addTo(markers),
 //       zoom the map to them (map.fitBounds) and write "Prikazano N punjača" into status.
 // const showChargers = (data) => { ... };
+const showChargers = (data) => {
+  markers.clearLayers(); // Clear existing markers
+
+  if (!data || data.length === 0) {
+    status.textContent = "Nema pronađenih punjača.";
+    return;
+  }
+
+  const bounds = [];
+
+  data.forEach((charger) => {
+    const marker = L.marker([charger.latitude, charger.longitude])
+      .bindPopup(popupFor(charger))
+      .addTo(markers);
+    bounds.push([charger.latitude, charger.longitude]);
+  });
+
+  map.fitBounds(bounds); // Zoom the map to fit all markers
+  status.textContent = `Prikazano ${data.length} punjača.`;
+};
 
 const loadChargers = async (town) => {
   // TODO: GET `${API_URL}/chargers?town=...` with fetch, then showChargers(...) with the answer
