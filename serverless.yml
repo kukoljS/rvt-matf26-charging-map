@@ -21,7 +21,8 @@ provider:
   httpApi:
     cors: 
       allowedOrigins:
-        - http://ev-chargers-web-${sls:stage}.s3-website-localhost:4566
+        - http://localhost:4566
+        #- http://ev-chargers-web-${sls:stage}.s3-website-localhost.localstack.cloud:4566
       allowedMethods:
         - GET
 
@@ -38,8 +39,8 @@ provider:
             - dynamodb:BatchWriteItem
             - dynamodb:Query
           Resource:
-            - !GetAtt ProductsTable.Arn
-            - !Join ["/", [!GetAtt ProductsTable.Arn, "index", "*"]]
+            - !GetAtt ChargersTable.Arn
+            - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
 
 # Only the Python code goes into the Lambdas' zip.
 package:

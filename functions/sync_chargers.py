@@ -22,7 +22,13 @@ def fetch_chargers():
         "compact": True,
         "verbose": False,
     })
-    with urllib.request.urlopen(url) as response:
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "ev-chargers-matf/1.0"},
+    )
+
+    with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
     
     #raise NotImplementedError
@@ -37,26 +43,28 @@ def to_item(charger):
     # Hint: DynamoDB refuses an empty string as an index key.
     chargerId = str(charger["ID"])
     town = town_from_address(charger.get("AddressInfo", {}))
+    townRaw = charger.get("AddressInfo", {}).get("Town", "")
     title = charger.get("AddressInfo", {}).get("Title", "")
     addressLine1 = charger.get("AddressInfo", {}).get("AddressLine1", "")
-    addressLine2 = charger.get("AddressInfo", {}).get("AddressLine2", "")
     postcode = charger.get("AddressInfo", {}).get("Postcode", "")
-    #latitude = Decimal(str(charger.get("AddressInfo", {}).get("Latitude", 0 )))
-    #longitude = Decimal(str(charger.get("AddressInfo", {}).get("Longitude", 0   )))
+    latitude = Decimal(str(charger.get("AddressInfo", {}).get("Latitude", 0 )))
+    longitude = Decimal(str(charger.get("AddressInfo", {}).get("Longitude", 0   )))
     numberOfPoints = charger.get("NumberOfPoints", 0)
     isRecentlyVerified = charger.get("IsRecentlyVerified", False)
+    power = charger.get("Connections", [{}])[0].get("PowerKW", 0)
     return {   
         
         "chargerId": chargerId,
         "town": town,
         "townRaw": townRaw,
         "title": title,
-        "address": addressLine1 + ", " + addressLine2,   
+        "address": addressLine1,   
         "postcode": postcode,
-        #"latitude": latitude,
-        #"longitude": longitude,
+        "latitude": latitude,
+        "longitude": longitude,
         "numberOfPoints": numberOfPoints,
-        "isRecentlyVerified": isRecentlyVerified
+        "isRecentlyVerified": isRecentlyVerified,
+        "power": power
     }
 
 

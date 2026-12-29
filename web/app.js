@@ -15,13 +15,14 @@ const markers = L.layerGroup().addTo(map);
 //       Write "N/A" when a value is missing. Use textContent, not innerHTML: the text comes from OCM.
 // const popupFor = (charger) => { ... };
 const popupFor = (charger) => {
-  const naziv = charger.naziv || "Naziv nije dostupan";
-  const adresa = charger.adresa || "Adresa nije dostupna";
-  const grad = charger.grad || "Grad nije dostupan";
-  const postanskiBroj = charger.postanskiBroj || "Poštanski broj nije dostupan";
-  const brojPrikljucaka = charger.brojPrikljucaka !== undefined ? charger.brojPrikljucaka : "Broj priključaka nepoznat";
-  const verifikovan = charger.verifikovan !== undefined ? (charger.verifikovan ? "Da" : "Ne") : "Nije poznato";
-  const id = charger.id !== undefined ? charger.id : "Nepoznat ID";
+  const naziv = charger.title || "Naziv nije dostupan";
+  const adresa = charger.address || "Adresa nije dostupna";
+  const grad = charger.town || "Grad nije dostupan";
+  const postanskiBroj = charger.postcode || "Poštanski broj nije dostupan";
+  const brojPrikljucaka = charger.numberOfPoints !== undefined ? charger.numberOfPoints : "Broj priključaka nepoznat";
+  const verifikovan = charger.isRecentlyVerified !== undefined ? (charger.isRecentlyVerified ? "Da" : "Ne") : "Nije poznato";
+  const id = charger.chargerId !== undefined ? charger.chargerId : "Nepoznat ID";
+  const power = charger.power !== undefined ? charger.power : "Snaga nepoznata";
 
   return `
     <strong>Naziv:</strong> ${naziv}<br>
@@ -30,7 +31,8 @@ const popupFor = (charger) => {
     <strong>Poštanski broj:</strong> ${postanskiBroj}<br>
     <strong>Broj priključaka:</strong> ${brojPrikljucaka}<br>
     <strong>Verifikovan:</strong> ${verifikovan}<br>
-    <strong>ID:</strong> ${id}
+    <strong>ID:</strong> ${id} <br>
+    <strong>Snaga (kW):</strong> ${power}
   `;
 };
 
@@ -61,6 +63,20 @@ const showChargers = (data) => {
 const loadChargers = async (town) => {
   // TODO: GET `${API_URL}/chargers?town=...` with fetch, then showChargers(...) with the answer
   status.textContent = `TODO: pretraga za "${town}" još nije napravljena`;
+  fetch(`${API_URL}/chargers?town=${encodeURIComponent(town)}`)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then((data) => {
+      showChargers(data.chargers);
+    })
+    .catch((error) => {
+      console.error("Greška pri učitavanju punjača:", error);
+      status.textContent = `Greška pri učitavanju punjača: ${error.message}`;
+    });
 };
 
 document.querySelector("#search").addEventListener("submit", (event) => {

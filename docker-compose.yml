@@ -20,6 +20,7 @@ x-env: &env
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
   # Lets `sls` / `serverless` from node_modules run directly in the container.
   PATH: /app/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  MINISTACK_BUCKET: ${MINISTACK_BUCKET:-ev-chargers-web-local}
 
 x-node: &node
   image: node:22-alpine

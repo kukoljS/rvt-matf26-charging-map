@@ -63,4 +63,6 @@ def town_from_address(address):
             text = "kragujevac"
         elif postcode.startswith(SUBOTICA_POSTCODE_PREFIX):
             text = "subotica"
-    return normalize_town(text)
+    if not text and not postcode:
+        text = "nepoznato"  
+    return normalize_town(text) or "nepoznato"
