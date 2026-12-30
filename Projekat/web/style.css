@@ -12,7 +12,7 @@ header {
   flex-wrap: wrap;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  background: #1f6f50;
+  background: #289061;
   color: white;
 }
 
@@ -43,10 +43,32 @@ button {
   display: block;
   width: 14px;
   height: 14px;
-  border: 2px solid white;
+  border: 2px solid rgb(0, 0, 0);
   border-radius: 50%;
   box-shadow: 0 1px 4px #555;
 }
+
+.power-legend {
+  padding: 0.6rem 0.75rem;
+  background: white;
+  border-radius: 4px;
+  box-shadow: 0 1px 5px #777;
+  line-height: 1.6;
+}
+
+.power-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.4rem;
+  border: 1px solid black;
+  border-radius: 50%;
+}
+
+.legend-low { background: #2ca25f; }
+.legend-medium { background: #feb24c; }
+.legend-high { background: #de2d26; }
+.legend-unknown { background: #777; }
 
 button {
   cursor: pointer;

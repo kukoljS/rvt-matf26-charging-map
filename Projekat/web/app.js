@@ -16,6 +16,20 @@ const markers = L.markerClusterGroup({
 });
 map.addLayer(markers);
 
+const legend = L.control({ position: "bottomright" });
+legend.onAdd = () => {
+  const div = L.DomUtil.create("div", "power-legend");
+  div.innerHTML = `
+    <strong>Snaga punjača (kW)</strong><br>
+    <i class="legend-low"></i> Niska<br>
+    <i class="legend-medium"></i> Srednja<br>
+    <i class="legend-high"></i> Visoka<br>
+    <i class="legend-unknown"></i> Nepoznata snaga
+  `;
+  return div;
+}
+
+legend.addTo(map);
 // TODO: the popup for one charger: naziv, adresa, grad i poštanski broj, broj priključaka, verifikovan, ID.
 //       Write "N/A" when a value is missing. Use textContent, not innerHTML: the text comes from OCM.
 // const popupFor = (charger) => { ... };
