@@ -10,6 +10,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,9 +59,23 @@ const uploadDirectory = async (dirPath, prefix = "") => {
   }
 };
 
+const endpointOutput = execFileSync("npm", ["run", "url"], { encoding: "utf-8" });
+const endpoint = endpointOutput.match(/http:\/\/[^\s]+\/\b/)[0];
+
+
+if  (!endpoint) {
+  console.error("Could not determine API endpoint. Make sure 'npm run url' works.");
+  process.exit(1);
+}
+
+const apiUrl = new URL(endpoint);
+const siteUrl = new URL(
+  "http://localhost:4566/ev-chargers-web-local/index.html?api=" + apiUrl
+);
+
 (async () => {
   await uploadDirectory(path.join(__dirname, "../web"));
-  console.log(`Upload complete. Access your site at: http://ev-chargers-web-local.s3-website.localhost.localstack.cloud:4566/?api=http://91dc62d0.execute-api.localhost:4566`);
+  console.log(`Upload complete. Access your site at: ${siteUrl}`);
 })();   
 
 

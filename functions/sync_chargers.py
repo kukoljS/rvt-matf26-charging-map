@@ -51,7 +51,7 @@ def to_item(charger):
     longitude = Decimal(str(charger.get("AddressInfo", {}).get("Longitude", 0   )))
     numberOfPoints = charger.get("NumberOfPoints", 0)
     isRecentlyVerified = charger.get("IsRecentlyVerified", False)
-    power = charger.get("Connections", [{}])[0].get("PowerKW", 0)
+    power = charger.get("Connections", [{}])[0].get("PowerKW", None)
     return {   
         
         "chargerId": chargerId,
