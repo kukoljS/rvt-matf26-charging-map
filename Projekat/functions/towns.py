@@ -1,0 +1,68 @@
+import unicodedata
+import re
+
+CYRILLIC_TO_LATIN = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "dj", "е": "e", "ж": "z",
+    "з": "z", "и": "i", "ј": "j", "к": "k", "л": "l", "љ": "lj", "м": "m", "н": "n",
+    "њ": "nj", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "ћ": "c", "у": "u",
+    "ф": "f", "х": "h", "ц": "c", "ч": "c", "џ": "dz", "ш": "s", "đ": "dj",
+}
+
+# Words OCM adds around a town name: "Novi Sad Municipality", "Градска општина Гроцка".
+NOISE_WORDS = ("urban municipality", "municipality", "gradska opstina")
+
+TOWN_ALIASES = {"belgrade": "beograd", "belgrad": "beograd"}
+
+# Serbian postal codes 11000-11999 belong to the City of Belgrade.
+BELGRADE_POSTCODE_PREFIX = "11"
+NOVISAD_POSTCODE_PREFIX = "21"
+NIS_POSTCODE_PREFIX = "18"
+KRAGUJEVAC_POSTCODE_PREFIX = "34"
+SUBOTICA_POSTCODE_PREFIX = "24"
+
+
+def normalize_town(text):
+    """'  Београд ', 'Belgrade', 'BEOGRAD' -> 'beograd'. Used both when writing and when searching."""
+    # TODO: one step at a time, checking each on the towns you see in the table:
+    #   1. no spaces at the ends, lower case                                  (done)
+    #   2. Cyrillic to Latin (CYRILLIC_TO_LATIN)
+    #   3. no diacritics: unicodedata.normalize("NFKD", text) splits "č" into "c" + a mark you can drop
+    #   4. without NOISE_WORDS, single spaces
+    #   5. TOWN_ALIASES
+    
+    text = (text or "").strip().lower()
+    text = text.translate(str.maketrans(CYRILLIC_TO_LATIN))
+    text = "".join(
+        char
+        for char in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(char)
+    )
+
+    noise_pattern = r"\b(?:" + "|".join(
+        re.escape(word) for word in NOISE_WORDS
+    ) + r")\b"
+    text = re.sub(noise_pattern, " ", text)
+    text = " ".join(text.split())
+
+    return TOWN_ALIASES.get(text, text)
+
+def town_from_address(address):
+    """The town we store for a charger: OCM's town text, normalized."""
+    # TODO: many chargers have no town at all. When the text is missing, a postal code
+    #       that starts with BELGRADE_POSTCODE_PREFIX still tells us it is Belgrade.
+    text = address.get("Town")
+    postcode = address.get("Postcode")
+    if not text and postcode:
+        if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
+            text = "beograd"
+        elif postcode.startswith(NOVISAD_POSTCODE_PREFIX):
+            text = "novi sad"
+        elif postcode.startswith(NIS_POSTCODE_PREFIX):
+            text = "nis"
+        elif postcode.startswith(KRAGUJEVAC_POSTCODE_PREFIX):
+            text = "kragujevac"
+        elif postcode.startswith(SUBOTICA_POSTCODE_PREFIX):
+            text = "subotica"
+    if not text and not postcode:
+        text = "nepoznato"  
+    return normalize_town(text) or "nepoznato"
